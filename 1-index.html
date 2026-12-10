@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f3ee">
+<title>Schoolday · cashless school payments</title>
+<meta name="description" content="Schoolday: a prototype digital payment system for a cashless school. Built for Challenge 2, Unit 2 - Cashless Society.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f5c46'/%3E%3Cpath d='M20.5 12.2c-1-1.3-2.5-2-4.3-2-2.6 0-4.4 1.3-4.4 3.2 0 1.7 1.3 2.6 3.9 3.2l1.6.4c1.4.3 2 .8 2 1.6 0 1-1 1.7-2.5 1.7-1.6 0-2.8-.7-3.6-2l-2.2 1.4c1.1 1.8 3.1 2.8 5.7 2.8 2.9 0 4.9-1.4 4.9-3.6 0-1.9-1.3-2.9-4.1-3.5l-1.6-.3c-1.3-.3-1.9-.7-1.9-1.5 0-.9.9-1.4 2.2-1.4 1.2 0 2.2.5 2.9 1.4z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#12161b; --ink2:#5b636b; --ink3:#8b939b;
+  --line:#e3e0d9; --line2:#efede7;
+  --paper:#f5f3ee; --card:#ffffff; --sunken:#fbfaf7;
+  --accent:#0f5c46; --accent-ink:#0b4a38; --accent-soft:#e7f1ec;
+  --amber:#8a5b00; --amber-soft:#fdf3dd; --amber-line:#efdfb9;
+  --danger:#9a2b1f;
+  --r:14px;
+  --bar:52px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  background:var(--paper); color:var(--ink);
+  font:400 15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+  touch-action:manipulation;
+  padding-bottom:calc(var(--bar) + env(safe-area-inset-bottom));
+}
+body.has-cart{padding-bottom:calc(var(--bar) + 64px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--paper)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(245,243,238,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:480px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+.brand b{font-size:15px;letter-spacing:-.01em;font-weight:650}
+.brand span{font-size:10.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.seg{display:flex;background:#e8e5de;border-radius:10px;padding:3px;gap:2px;margin-left:auto;flex:none}
+.seg button{appearance:none;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--ink2);padding:6px 11px;border-radius:8px;cursor:pointer}
+.seg button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(18,22,27,.10)}
+
+/* banner */
+.strip{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:12.5px;font-weight:550;border-bottom:1px solid var(--line)}
+.strip .dot{width:7px;height:7px;border-radius:50%;flex:none;background:currentColor}
+.strip.amber{background:var(--amber-soft);color:var(--amber);border-bottom-color:var(--amber-line)}
+.strip.accent{background:var(--accent-soft);color:var(--accent-ink)}
+.strip.ok{background:var(--accent-soft);color:var(--accent-ink)}
+.strip .grow{flex:1}
+.linkbtn{appearance:none;border:0;background:transparent;font-size:12.5px;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:2px 0;flex:none}
+
+/* layout */
+.wrap{padding:16px}
+.stack>*+*{margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.label{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);font-weight:650}
+
+/* balance */
+.balance{padding:16px 16px 14px}
+.amount{font-size:38px;line-height:1.02;letter-spacing:-.025em;font-weight:650;margin-top:7px}
+.amount small{font-size:14px;font-weight:650;color:var(--ink2);letter-spacing:0;margin-right:7px;vertical-align:7px}
+.who{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.stu-pick{appearance:none;border:0;background:transparent;font-size:14px;font-weight:600;color:var(--ink);padding:0 16px 0 0;cursor:pointer;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%235b636b' stroke-width='1.6'/></svg>");
+  background-repeat:no-repeat;background-position:right 2px center}
+.who .meta{font-size:12.5px;color:var(--ink2)}
+.who .sep{color:var(--ink3)}
+
+/* pass */
+.pass{display:flex;flex-direction:column;align-items:center;padding:20px 16px 18px;gap:12px;text-align:center}
+.qr{width:232px;height:232px;background:#fff}
+.qr svg{width:100%;height:100%;display:block;fill:var(--ink)}
+.code{font-size:23px;font-weight:650;letter-spacing:.16em;padding-left:.16em}
+.hint{font-size:12.5px;color:var(--ink2);max-width:260px;line-height:1.4}
+
+/* section head */
+.sechead{display:flex;align-items:baseline;gap:8px;padding:2px 4px 0}
+.sechead h2{font-size:12px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3);margin:0}
+.sechead .count{margin-left:auto;font-size:12px;color:var(--ink3)}
+
+/* rows */
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line2);background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left;cursor:default}
+.list .row:first-child{border-top:0}
+button.row{cursor:pointer}
+.row .grow{flex:1;min-width:0}
+.row .nm{font-size:14.5px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{font-size:12px;color:var(--ink2);margin-top:1px}
+.row .amt{font-size:14.5px;font-weight:600;white-space:nowrap}
+.row .amt.pos{color:var(--accent-ink)}
+.chip{display:inline-block;font-size:10.5px;font-weight:650;letter-spacing:.02em;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);margin-left:6px;vertical-align:1px}
+.chip.queued{background:var(--amber-soft);color:var(--amber)}
+.chip.muted{background:#eeebe4;color:var(--ink2)}
+.daylab{font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding:12px 16px 6px;background:var(--sunken);border-top:1px solid var(--line2)}
+.empty{padding:18px 16px;font-size:13px;color:var(--ink2);text-align:center}
+
+/* cashier */
+.tillhead{display:flex;align-items:flex-start;gap:12px;padding:2px 2px 0}
+.tillhead .tillname{font-size:19px;font-weight:650;letter-spacing:-.01em;margin-top:3px}
+.tilldot{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;color:var(--accent-ink);background:var(--accent-soft);padding:4px 9px;border-radius:999px}
+.tilldot i{width:6px;height:6px;border-radius:50%;background:currentColor;display:block}
+.cats{display:flex;gap:2px;background:#e8e5de;border-radius:11px;padding:3px}
+.cats button{flex:1;appearance:none;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--ink2);padding:8px 4px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.cats button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(18,22,27,.10)}
+.addbtn{appearance:none;border:1px solid var(--line);background:#fff;border-radius:9px;font-size:12.5px;font-weight:650;padding:6px 12px;cursor:pointer;color:var(--ink)}
+.addbtn:active{background:var(--sunken)}
+.stepper{display:flex;align-items:center;gap:2px;background:var(--sunken);border:1px solid var(--line);border-radius:9px;padding:2px}
+.stepper button{appearance:none;border:0;background:#fff;border-radius:7px;width:28px;height:26px;font-size:16px;font-weight:600;line-height:1;cursor:pointer;color:var(--ink);box-shadow:0 1px 1px rgba(18,22,27,.06)}
+.stepper span{min-width:22px;text-align:center;font-size:13px;font-weight:650}
+
+/* cart bar */
+.cartbar{position:fixed;left:0;right:0;bottom:calc(var(--bar) + env(safe-area-inset-bottom));z-index:15;background:#fff;border-top:1px solid var(--line);padding:9px 16px}
+.cartbar-in{max-width:480px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.cartbar .grow{flex:1;min-width:0}
+.cartbar .ct{font-size:14.5px;font-weight:650}
+.cartbar .cm{font-size:11.5px;color:var(--ink2)}
+.btn{appearance:none;border:1px solid transparent;border-radius:11px;font-size:14.5px;font-weight:650;height:46px;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.primary:active{background:var(--accent-ink)}
+.btn.ghost{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.quiet{background:transparent;color:var(--ink2)}
+.btn.block{width:100%}
+.btn.sm{height:38px;font-size:13px;padding:0 14px;border-radius:10px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* demo bar */
+.demo{position:fixed;left:0;right:0;bottom:0;z-index:16;background:#efece5;border-top:1px solid var(--line);padding:7px 16px calc(7px + env(safe-area-inset-bottom))}
+.demo-in{max-width:480px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.demo-lab{font-size:10.5px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);white-space:nowrap}
+.demo .seg{margin-left:auto;padding:2px;border-radius:8px}
+.demo .seg button{font-size:11px;padding:4px 9px;border-radius:6px}
+.demo .reset{appearance:none;border:0;background:transparent;font-size:11px;font-weight:650;color:var(--ink2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:4px 0;flex:none}
+.demo .reset.armed{color:var(--danger);text-decoration:none}
+
+/* sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(18,22,27,.38);display:flex;align-items:flex-end;animation:fade .16s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet-in{background:#fff;width:100%;max-width:480px;margin:0 auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:94vh;overflow:auto;animation:up .2s cubic-bezier(.2,.8,.3,1)}
+@keyframes up{from{transform:translateY(14px)}to{transform:translateY(0)}}
+.sheet-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.sheet-head .t{font-size:12px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:var(--ink3)}
+.sheet-head .h{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:4px}
+.xbtn{margin-left:auto;appearance:none;border:1px solid var(--line);background:#fff;width:32px;height:32px;border-radius:50%;font-size:15px;line-height:1;color:var(--ink2);cursor:pointer;flex:none}
+.codeinput{width:100%;height:60px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);font-size:26px;font-weight:650;letter-spacing:.26em;text-align:center;text-transform:uppercase;color:var(--ink);padding-left:.26em;outline:none}
+.codeinput:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(15,92,70,.12)}
+.sheet .sub{font-size:13px;color:var(--ink2);margin:10px 0 0;line-height:1.45}
+.sheet .actions{display:flex;gap:8px;margin-top:16px}
+.sheet .actions .btn{flex:1}
+.err{background:#fbeae7;color:var(--danger);border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:550;margin-top:10px}
+
+/* confirm */
+.confirm{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+.confirm .n{font-size:16px;font-weight:650}
+.confirm .r{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:6px}
+.confirm .r b{color:var(--ink);font-weight:650}
+.meter{margin-top:12px}
+.meter-lab{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);margin-bottom:5px}
+.bar{height:6px;border-radius:3px;background:#eae7e0;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--amber);border-radius:3px}
+
+/* success + receipt */
+.done-mark{width:52px;height:52px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.done-mark svg{width:26px;height:26px;stroke:var(--accent-ink);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.done-mark.amber{background:var(--amber-soft)}
+.done-mark.amber svg{stroke:var(--amber)}
+.receipt{border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:14px;background:var(--sunken)}
+.rhead{display:flex;flex-direction:column;gap:2px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+.rhead .rn{font-size:12.5px;font-weight:650}
+.rhead .rm{font-size:11.5px;color:var(--ink2)}
+.rline{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--ink2);padding:7px 0}
+.ritems{padding:6px 0;border-bottom:1px dashed var(--line)}
+.ri{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0}
+.rtotal{display:flex;justify-content:space-between;font-size:15px;font-weight:650;padding:10px 0 2px}
+.rnote{font-size:11.5px;color:var(--amber);background:var(--amber-soft);border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.4}
+.scanbox{position:relative;margin-top:12px;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanbox .frame{position:absolute;inset:22% 18%;border:2px solid rgba(255,255,255,.9);border-radius:10px}
+.footnote{font-size:11px;color:var(--ink3);padding:4px 4px 0;line-height:1.45}
+
+/* ---------- bank additions ---------- */
+.subbar{max-width:480px;margin:0 auto;padding:0 16px 9px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink2)}
+.subbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.signcard{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 18px}
+.signh{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:6px 0 8px}
+.signcard .hint{font-size:12.5px;color:var(--ink2);margin:0 0 14px}
+.signcard .codeinput{margin-bottom:10px;height:54px;font-size:22px;letter-spacing:.14em}
+.signcard .codeinput.pin{letter-spacing:.45em;font-size:24px;padding-left:.45em}
+.demo-hint{margin:16px 0 0;font-size:11.5px;color:var(--ink3);text-align:center;line-height:1.5}
+.acct{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2)}
+.acctno{font-size:13px;font-weight:600;letter-spacing:.05em;color:var(--ink2)}
+.actions{display:flex;gap:8px}
+.act{flex:1;appearance:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 6px;font-size:12.5px;font-weight:650;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px}
+.act .ai{font-size:15px;color:var(--accent);line-height:1;font-weight:700}
+.act:active{background:var(--sunken)}
+.sechead .linkbtn{color:var(--accent-ink);font-size:11.5px;margin-left:auto}
+.viewhead{display:flex;align-items:center;gap:12px;padding:2px 0}
+.backbtn{appearance:none;border:0;background:transparent;font-size:14px;font-weight:600;color:var(--accent-ink);cursor:pointer;padding:4px 0}
+.summary{display:flex;gap:8px}
+.summary>div{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.summary b{font-size:15px;font-weight:650}
+.summary b.pos{color:var(--accent-ink)}
+.amtcol{text-align:right}
+.bal{font-size:11px;color:var(--ink3);margin-top:2px}
+.card.pad{padding:16px}
+.amountinput{width:100%;height:56px;border:1px solid var(--line);border-radius:12px;background:var(--sunken);font-size:24px;font-weight:650;color:var(--ink);padding:0 14px;outline:none;margin-top:6px;font-variant-numeric:tabular-nums}
+.amountinput:focus{border-color:var(--accent);background:#fff;box-shadow:0 0 0 3px rgba(15,92,70,.12)}
+.select,.textinput{width:100%;height:46px;border:1px solid var(--line);border-radius:11px;background:var(--sunken);font:inherit;font-size:14.5px;padding:0 12px;margin-top:6px;color:var(--ink);outline:none}
+.select{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%235b636b' stroke-width='1.6'/></svg>");background-repeat:no-repeat;background-position:right 14px center}
+.cats.two{margin-bottom:0}
+.optrow{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:8px;text-align:left;cursor:pointer}
+.optrow:active{background:var(--sunken)}
+.oi{width:30px;height:30px;border-radius:9px;background:var(--accent-soft);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex:none}
+.og{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.og b{font-size:14.5px}
+.og span{font-size:11.5px;color:var(--ink2);line-height:1.35}
+.oc{color:var(--ink3);font-size:18px;flex:none}
+.chips{display:flex;gap:8px;margin-top:10px}
+.chipbtn{flex:1;appearance:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 0;font-size:12.5px;font-weight:650;cursor:pointer}
+.chipbtn:active{background:var(--accent-soft);border-color:#bbd5c9}
+.passbox{display:flex;flex-direction:column;align-items:center;gap:12px;padding:6px 0 4px;text-align:center}
+.qr.big{width:232px;height:232px}
+.code.big{font-size:30px;letter-spacing:.16em;padding-left:.16em}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+'use strict';
+
+var QRS = {"A2291":{"payload":"SD1-A2291-13D9","svg":"<svg viewBox=\"-4 -4 29 29\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"Student pass QR code for Amira Hassan\"><rect x=\"-4\" y=\"-4\" width=\"29\" height=\"29\" fill=\"#ffffff\"/><path d=\"M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM0 11h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM0 12h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM14 13h1v1h-1zM17 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM0 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM8 17h1v1h-1zM12 17h1v1h-1zM14 17h1v1h-1zM18 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM16 19h1v1h-1zM18 19h1v1h-1zM20 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1z\"/></svg>"},"Y1043":{"payload":"SD1-Y1043-4945","svg":"<svg viewBox=\"-4 -4 29 29\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"Student pass QR code for Youssef Adel\"><rect x=\"-4\" y=\"-4\" width=\"29\" height=\"29\" fill=\"#ffffff\"/><path d=\"M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM8 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM19 12h1v1h-1zM20 12h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM10 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM10 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM14 16h1v1h-1zM15 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM0 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM8 17h1v1h-1zM10 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM17 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM11 18h1v1h-1zM15 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM15 19h1v1h-1zM17 19h1v1h-1zM20 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM15 20h1v1h-1zM18 20h1v1h-1z\"/></svg>"},"N7788":{"payload":"SD1-N7788-02B7","svg":"<svg viewBox=\"-4 -4 29 29\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"Student pass QR code for Nour Salem\"><rect x=\"-4\" y=\"-4\" width=\"29\" height=\"29\" fill=\"#ffffff\"/><path d=\"M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM11 0h1v1h-1zM12 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM16 8h1v1h-1zM19 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM19 12h1v1h-1zM8 13h1v1h-1zM10 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM14 15h1v1h-1zM17 15h1v1h-1zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM0 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM9 17h1v1h-1zM11 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM19 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM9 19h1v1h-1zM10 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM14 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1z\"/></svg>"},"O3312":{"payload":"SD1-O3312-F35C","svg":"<svg viewBox=\"-4 -4 29 29\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"Student pass QR code for Omar Fathy\"><rect x=\"-4\" y=\"-4\" width=\"29\" height=\"29\" fill=\"#ffffff\"/><path d=\"M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM10 0h1v1h-1zM14 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM20 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM17 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM20 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM20 6h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM16 8h1v1h-1zM19 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM17 9h1v1h-1zM0 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM18 11h1v1h-1zM20 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM10 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM16 12h1v1h-1zM19 12h1v1h-1zM8 13h1v1h-1zM9 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM17 14h1v1h-1zM18 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM0 15h1v1h-1zM6 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM17 15h1v1h-1zM20 15h1v1h-1zM0 16h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM13 16h1v1h-1zM16 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM20 16h1v1h-1zM0 17h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM15 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM20 18h1v1h-1zM0 19h1v1h-1zM6 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM11 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1z\"/></svg>"}};
+var SCHOOL = 'WE Applied Technology School';
+var CITY = 'Mansoura';
+var CAP = 2000;            /* offline allowance per student, piasters */
+var MAXTOPUP = 20000;      /* single top-up limit */
+var MINMOVE = 100;         /* smallest transfer or top-up */
+var KEY = 'schoolday.bank.v1';
+
+var ITEMS = [
+  {id:'f1', cat:'food', name:'Tea', price:500},
+  {id:'f2', cat:'food', name:'Coffee', price:800},
+  {id:'f3', cat:'food', name:'Falafel wrap', price:700},
+  {id:'f4', cat:'food', name:'Chicken sandwich', price:1800},
+  {id:'f5', cat:'food', name:'Mango juice', price:800},
+  {id:'f6', cat:'food', name:'Water', price:300},
+  {id:'f7', cat:'food', name:'Croissant', price:1000},
+  {id:'f8', cat:'food', name:'Fruit cup', price:900},
+  {id:'s1', cat:'supplies', name:'Notebook', price:1500},
+  {id:'s2', cat:'supplies', name:'Pen', price:500},
+  {id:'s3', cat:'supplies', name:'Geometry set', price:2500},
+  {id:'s4', cat:'supplies', name:'USB stick', price:6000},
+  {id:'s5', cat:'supplies', name:'Printing, 10 pages', price:500},
+  {id:'a1', cat:'activities', name:'Football club', price:2000},
+  {id:'a2', cat:'activities', name:'Art club', price:1500},
+  {id:'a3', cat:'activities', name:'Science trip deposit', price:5000},
+  {id:'a4', cat:'activities', name:'Lab fee', price:3000}
+];
+var ITEM = {};
+ITEMS.forEach(function(i){ ITEM[i.id] = i; });
+var CATS = [
+  {id:'food', label:'Canteen'},
+  {id:'supplies', label:'School shop'},
+  {id:'activities', label:'Activities'}
+];
+
+function at(daysAgo, h, m){
+  var d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+}
+
+function seed(){
+  return {
+    students: [
+      {code:'A2291', name:'Amira Hassan', form:'Grade 10B', pin:'1234', acct:'1002 2291 0071', opening:12000},
+      {code:'Y1043', name:'Youssef Adel', form:'Grade 9A', pin:'1234', acct:'1002 1043 0112', opening:4000},
+      {code:'N7788', name:'Nour Salem', form:'Grade 11C', pin:'1234', acct:'1002 7788 0034', opening:12000},
+      {code:'O3312', name:'Omar Fathy', form:'Grade 10A', pin:'1234', acct:'1002 3312 0098', opening:1850}
+    ],
+    tx: [
+      {id:'R-1037', code:'Y1043', type:'payment', amount:-1800, desc:'Chicken sandwich', at:at(2,12,20), state:'synced', method:'qr'},
+      {id:'R-1038', code:'N7788', type:'payment', amount:-5000, desc:'Science trip deposit', at:at(2,10,5), state:'synced', method:'code'},
+      {id:'T-0911', code:'Y1043', type:'transfer_out', amount:-1500, desc:'Sent to Nour Salem', at:at(2,9,30), state:'synced'},
+      {id:'T-0911', code:'N7788', type:'transfer_in', amount:1500, desc:'Received from Youssef Adel', at:at(2,9,30), state:'synced'},
+      {id:'R-1039', code:'A2291', type:'payment', amount:-500, desc:'Tea', at:at(1,9,42), state:'synced', method:'qr'},
+      {id:'R-1040', code:'A2291', type:'payment', amount:-2000, desc:'Notebook, Pen', at:at(1,11,15), state:'synced', method:'code'},
+      {id:'D-0912', code:'A2291', type:'topup', amount:5000, desc:'Top-up from parent card 4421', at:at(1,19,5), state:'synced'},
+      {id:'R-1041', code:'O3312', type:'payment', amount:-1000, desc:'Falafel wrap, Water', at:at(1,13,2), state:'synced', method:'qr'},
+      {id:'R-1042', code:'A2291', type:'payment', amount:-2000, desc:'Football club', at:at(0,8,12), state:'synced', method:'code'}
+    ],
+    seq: 1042,
+    pseq: 0,
+    tseq: 911,
+    dseq: 912,
+    online: true,
+    session: null
+  };
+}
+
+var S = load();
+var ui = {
+  role:'student', view:'home', cat:'food', cart:{}, step:'none', draft:null,
+  err:'', armed:false, scanning:false, tries:0, tab:'sale', filt:'all'
+};
+
+function load(){
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (raw) { var d = JSON.parse(raw); if (d && d.students && d.tx) return d; }
+  } catch (e) {}
+  return seed();
+}
+function persist(){
+  try {
+    localStorage.setItem(KEY, JSON.stringify({
+      students:S.students, tx:S.tx, seq:S.seq, pseq:S.pseq, tseq:S.tseq, dseq:S.dseq,
+      online:S.online, session:S.session
+    }));
+  } catch (e) {}
+}
+
+/* ---------- lookups and money ---------- */
+function money(c){ return (c/100).toFixed(2); }
+function student(code){ for (var i=0;i<S.students.length;i++) if (S.students[i].code===code) return S.students[i]; return null; }
+function me(){ return student(S.session); }
+function ledger(code){
+  var st = student(code);
+  if (!st) return [];
+  var rows = S.tx.filter(function(t){ return t.code === code; })
+                 .sort(function(a,b){ return new Date(a.at) - new Date(b.at); });
+  var bal = st.opening;
+  var out = rows.map(function(t){ bal += t.amount; return {t:t, bal:bal}; });
+  return out.reverse();
+}
+function balanceOf(code){
+  var l = ledger(code);
+  return l.length ? l[0].bal : (student(code) ? student(code).opening : 0);
+}
+function queuedOf(code){
+  return S.tx.filter(function(t){ return t.state === 'queued' && (!code || t.code === code); });
+}
+function queuedUsed(code){
+  return queuedOf(code).filter(function(t){ return t.amount < 0; })
+    .reduce(function(a,t){ return a + (-t.amount); }, 0);
+}
+function sumIn(code){
+  return S.tx.filter(function(t){ return t.code===code && t.amount>0; }).reduce(function(a,t){ return a+t.amount; }, 0);
+}
+function sumOut(code){
+  return S.tx.filter(function(t){ return t.code===code && t.amount<0; }).reduce(function(a,t){ return a-t.amount; }, 0);
+}
+function chk(s){
+  var h = 0x811c9dc5;
+  for (var i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('00000000' + h.toString(16).toUpperCase()).slice(-8).slice(0,4);
+}
+function fmtTime(iso){ return new Date(iso).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'}); }
+function fmtDay(iso){
+  var d = new Date(iso), t = new Date();
+  var same = function(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); };
+  var y = new Date(); y.setDate(y.getDate()-1);
+  if (same(d,t)) return 'Today';
+  if (same(d,y)) return 'Yesterday';
+  return d.toLocaleDateString('en-GB', {day:'numeric', month:'short'});
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+function signed(c){ return (c < 0 ? '−' : '+') + money(Math.abs(c)); }
+function typeOf(t){
+  if (t.type === 'payment') return 'Payment';
+  if (t.type === 'topup') return 'Top-up';
+  if (t.type === 'deposit') return 'Deposit';
+  if (t.type === 'transfer_out') return 'Transfer out';
+  if (t.type === 'transfer_in') return 'Transfer in';
+  return 'Entry';
+}
+
+/* ---------- chrome ---------- */
+function topbar(){
+  var who = me();
+  return '<header class="top"><div class="top-in">' +
+    '<div class="brand"><b>Schoolday</b><span>' + esc(SCHOOL) + '</span></div>' +
+    '<div class="seg" role="tablist">' +
+      '<button role="tab" aria-selected="' + (ui.role==='student') + '" data-a="role" data-v="student">Student</button>' +
+      '<button role="tab" aria-selected="' + (ui.role==='cashier') + '" data-a="role" data-v="cashier">Cashier</button>' +
+    '</div></div>' +
+    (ui.role==='student' && who ? '<div class="subbar"><span>Signed in as ' + esc(who.name) + ' · ' + who.code + '</span>' +
+      '<button class="linkbtn" data-a="signout">Sign out</button></div>' : '') +
+  '</header>';
+}
+
+var syncedFlash = null;
+
+function banner(){
+  var q = queuedOf();
+  if (!S.online){
+    return '<div class="strip amber"><span class="dot"></span><div class="grow">No connection' +
+      (q.length ? ' · ' + q.length + ' entr' + (q.length>1?'ies':'y') + ' held here' : '') + '</div></div>';
+  }
+  if (q.length){
+    return '<div class="strip accent"><span class="dot"></span><div class="grow">' + q.length +
+      ' entr' + (q.length>1?'ies':'y') + ' waiting to sync</div><button class="linkbtn" data-a="sync">Sync now</button></div>';
+  }
+  if (syncedFlash) return '<div class="strip ok"><span class="dot"></span><div class="grow">' + syncedFlash + '</div></div>';
+  return '';
+}
+
+/* ---------- student: sign in ---------- */
+function signinView(){
+  return '<main class="wrap">' +
+    '<div class="signcard">' +
+      '<div class="label">Student sign-in</div>' +
+      '<h1 class="signh">Your school account</h1>' +
+      '<p class="hint">Enter your student code and your four-digit PIN.</p>' +
+      '<form data-form="signin">' +
+        '<input class="codeinput" name="code" placeholder="A2291" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Student code">' +
+        '<input class="codeinput pin" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" aria-label="PIN">' +
+        (ui.err ? '<div class="err">' + esc(ui.err) + '</div>' : '') +
+        '<button class="btn primary block" type="submit" style="margin-top:14px">Sign in</button>' +
+      '</form>' +
+      '<div class="hint demo-hint">Demo accounts: A2291, Y1043, N7788, O3312 · PIN 1234</div>' +
+    '</div>' +
+    '<div class="footnote">Virtual money for a school project. No real money moves.</div>' +
+  '</main>';
+}
+
+/* ---------- student: home ---------- */
+function txRow(t, bal, compact){
+  var neg = t.amount < 0;
+  var meta = fmtTime(t.at) + ' · ' + typeOf(t) + (t.method ? ' · ' + (t.method==='qr'?'QR pass':'Code') : '');
+  return '<div class="row">' +
+    '<div class="grow"><div class="nm">' + esc(t.desc) +
+      (t.state==='queued' ? '<span class="chip queued">Queued</span>' : '') + '</div>' +
+      '<div class="meta">' + meta + '</div></div>' +
+    '<div class="amtcol"><div class="amt ' + (neg?'':'pos') + '">' + signed(t.amount) + '</div>' +
+      (compact ? '' : '<div class="bal">EGP ' + money(bal) + '</div>') + '</div></div>';
+}
+
+function recentRows(code, n){
+  var l = ledger(code).slice(0, n);
+  if (!l.length) return '<div class="empty">No entries yet.</div>';
+  return l.map(function(r){ return txRow(r.t, r.bal, true); }).join('');
+}
+
+function homeView(){
+  var st = me();
+  var bal = balanceOf(st.code);
+  var used = queuedUsed(st.code);
+  var meter = '';
+  if (used > 0 || !S.online){
+    var pct = Math.min(100, Math.round(used / CAP * 100));
+    meter = '<div class="meter"><div class="meter-lab"><span>Offline allowance used</span><span>EGP ' + money(used) + ' of ' + money(CAP) + '</span></div>' +
+      '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+  }
+  return '<main class="wrap stack">' +
+    '<section class="card balance">' +
+      '<div class="label">Available balance</div>' +
+      '<div class="amount"><small>EGP</small>' + money(bal) + '</div>' +
+      '<div class="who"><b>' + esc(st.name) + '</b><span class="sep">·</span><span class="meta">' + esc(st.form) + '</span></div>' +
+      '<div class="acct"><span class="label">Account</span><span class="acctno">' + st.acct + '</span></div>' + meter +
+    '</section>' +
+    '<div class="actions">' +
+      '<button class="act" data-a="addmoney"><span class="ai">+</span>Add money</button>' +
+      '<button class="act" data-a="send"><span class="ai">→</span>Send</button>' +
+      '<button class="act" data-a="pass"><span class="ai"><svg width="13" height="13" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="6" height="6" rx="1.2"/><rect x="8" y="0" width="6" height="6" rx="1.2"/><rect x="0" y="8" width="6" height="6" rx="1.2"/><rect x="8" y="8" width="6" height="6" rx="1.2"/></svg></span>Show pass</button>' +
+    '</div>' +
+    '<div class="sechead"><h2>Recent</h2><button class="linkbtn" data-a="stmt">Full statement</button></div>' +
+    '<section class="card list">' + recentRows(st.code, 4) + '</section>' +
+    '<div class="footnote">All amounts are virtual money for a school project. No real money moves.</div>' +
+  '</main>';
+}
+
+/* ---------- student: statement ---------- */
+function statementView(){
+  var st = me();
+  var l = ledger(st.code);
+  var rows = l.filter(function(r){
+    if (ui.filt === 'in') return r.t.amount > 0;
+    if (ui.filt === 'out') return r.t.amount < 0;
+    return true;
+  });
+  var body = '', lastDay = null;
+  rows.forEach(function(r){
+    var d = fmtDay(r.t.at);
+    if (d !== lastDay){ body += '<div class="daylab">' + d + '</div>'; lastDay = d; }
+    body += txRow(r.t, r.bal, false);
+  });
+  if (!body) body = '<div class="empty">Nothing in this filter.</div>';
+
+  return '<main class="wrap stack">' +
+    '<div class="viewhead"><button class="backbtn" data-a="home">‹ Back</button><div class="label">Statement</div></div>' +
+    '<section class="card balance">' +
+      '<div class="label">Available balance</div>' +
+      '<div class="amount"><small>EGP</small>' + money(balanceOf(st.code)) + '</div>' +
+      '<div class="acct"><span class="label">Account</span><span class="acctno">' + st.acct + '</span></div>' +
+    '</section>' +
+    '<div class="summary">' +
+      '<div><span class="label">Money in</span><b class="pos">+' + money(sumIn(st.code)) + '</b></div>' +
+      '<div><span class="label">Money out</span><b>−' + money(sumOut(st.code)) + '</b></div>' +
+      '<div><span class="label">Entries</span><b>' + l.length + '</b></div>' +
+    '</div>' +
+    '<div class="cats" role="tablist">' +
+      '<button role="tab" aria-selected="' + (ui.filt==='all') + '" data-a="filt" data-v="all">All</button>' +
+      '<button role="tab" aria-selected="' + (ui.filt==='in') + '" data-a="filt" data-v="in">Money in</button>' +
+      '<button role="tab" aria-selected="' + (ui.filt==='out') + '" data-a="filt" data-v="out">Money out</button>' +
+    '</div>' +
+    '<section class="card list">' + body + '</section>' +
+    '<div class="footnote">Every row shows the balance after that entry. Virtual money, school project.</div>' +
+  '</main>';
+}
+
+/* ---------- cashier ---------- */
+function cashierView(){
+  if (ui.tab === 'deposit') return depositView();
+  var list = ITEMS.filter(function(i){ return i.cat === ui.cat; });
+  var rows = list.map(function(i){
+    var q = ui.cart[i.id] || 0;
+    var right = q
+      ? '<div class="stepper"><button data-a="sub" data-id="' + i.id + '" aria-label="Remove one ' + esc(i.name) + '">−</button>' +
+        '<span>' + q + '</span>' +
+        '<button data-a="add" data-id="' + i.id + '" aria-label="Add one ' + esc(i.name) + '">+</button></div>'
+      : '<button class="addbtn" data-a="add" data-id="' + i.id + '">Add</button>';
+    return '<div class="row"><div class="grow"><div class="nm">' + esc(i.name) + '</div>' +
+      '<div class="meta">EGP ' + money(i.price) + '</div></div>' + right + '</div>';
+  }).join('');
+  var cats = CATS.map(function(c){
+    return '<button role="tab" aria-selected="' + (ui.cat===c.id) + '" data-a="cat" data-v="' + c.id + '">' + c.label + '</button>';
+  }).join('');
+
+  return '<main class="wrap stack">' +
+    '<div class="tillhead"><div><div class="label">Till 2</div><div class="tillname">New sale</div></div>' +
+      '<div class="tilldot"><i></i>' + (S.online ? 'Open' : 'Offline') + '</div></div>' +
+    '<div class="cats two" role="tablist">' +
+      '<button role="tab" aria-selected="' + (ui.tab==='sale') + '" data-a="tab" data-v="sale">Sale</button>' +
+      '<button role="tab" aria-selected="' + (ui.tab==='deposit') + '" data-a="tab" data-v="deposit">Deposit</button>' +
+    '</div>' +
+    '<div class="cats" role="tablist">' + cats + '</div>' +
+    '<section class="card list">' + rows + '</section>' +
+  '</main>';
+}
+
+function depositView(){
+  return '<main class="wrap stack">' +
+    '<div class="tillhead"><div><div class="label">Till 2</div><div class="tillname">Cash deposit</div></div>' +
+      '<div class="tilldot"><i></i>' + (S.online ? 'Open' : 'Offline') + '</div></div>' +
+    '<div class="cats two" role="tablist">' +
+      '<button role="tab" aria-selected="' + (ui.tab==='sale') + '" data-a="tab" data-v="sale">Sale</button>' +
+      '<button role="tab" aria-selected="' + (ui.tab==='deposit') + '" data-a="tab" data-v="deposit">Deposit</button>' +
+    '</div>' +
+    '<section class="card pad">' +
+      '<form data-form="deposit">' +
+        '<label class="label" for="dcode">Student code</label>' +
+        '<input id="dcode" class="codeinput" name="code" placeholder="A2291" autocapitalize="characters" autocomplete="off" spellcheck="false">' +
+        '<label class="label" for="damt" style="display:block;margin-top:14px">Cash received (EGP)</label>' +
+        '<input id="damt" class="amountinput" name="amount" inputmode="decimal" placeholder="50.00">' +
+        (ui.err ? '<div class="err">' + esc(ui.err) + '</div>' : '') +
+        '<button class="btn primary block" type="submit" style="margin-top:16px">Take cash and credit account</button>' +
+      '</form>' +
+      '<p class="hint" style="margin-top:12px">The cashier counts the cash, then credits the student\'s account. Works offline: the credit is held here and syncs.</p>' +
+    '</section>' +
+  '</main>';
+}
+
+function cartCount(){ var n=0; for (var k in ui.cart) n += ui.cart[k]; return n; }
+function cartTotal(){ var t=0; for (var k in ui.cart) t += ui.cart[k] * ITEM[k].price; return t; }
+
+function cartbar(){
+  var n = cartCount();
+  if (ui.role !== 'cashier' || ui.tab !== 'sale' || !n) return '';
+  return '<div class="cartbar"><div class="cartbar-in">' +
+    '<div class="grow"><div class="ct">EGP ' + money(cartTotal()) + '</div>' +
+    '<div class="cm">' + n + ' item' + (n>1?'s':'') + '</div></div>' +
+    '<button class="btn primary" data-a="charge">Charge</button></div></div>';
+}
+
+function demoBar(){
+  var label = ui.armed ? 'Tap again to reset' : 'Virtual money';
+  return '<div class="demo"><div class="demo-in">' +
+    '<span class="demo-lab">' + label + '</span>' +
+    '<div class="seg" role="group" aria-label="Connection">' +
+      '<button aria-selected="' + S.online + '" data-a="online">Online</button>' +
+      '<button aria-selected="' + (!S.online) + '" data-a="offline">Offline</button>' +
+    '</div>' +
+    '<button class="reset' + (ui.armed?' armed':'') + '" data-a="reset">Reset</button>' +
+  '</div></div>';
+}
+
+/* ---------- sheets ---------- */
+function sheetHead(t, h, canClose){
+  return '<div class="sheet-head"><div><div class="t">' + t + '</div><div class="h">' + h + '</div></div>' +
+    (canClose === false ? '' : '<button class="xbtn" data-a="close" aria-label="Close">✕</button>') + '</div>';
+}
+function wrapSheet(inner){ return '<div class="sheet"><div class="sheet-in">' + inner + '</div></div>'; }
+
+function sheet(){
+  if (ui.step === 'none') return '';
+  var st = me();
+
+  if (ui.step === 'pass'){
+    var qr = QRS[st.code];
+    return wrapSheet(
+      '<div class="sheet-head"><div><div class="t">Your pass</div><div class="h">' + st.code + '</div></div>' +
+      '<button class="xbtn" data-a="close" aria-label="Close">✕</button></div>' +
+      '<div class="passbox"><div class="qr big">' + (qr ? qr.svg : '') + '</div>' +
+      '<div class="hint">Show this at the till. The cashier scans the code or types the number under it.</div></div>' +
+      '<div class="actions"><button class="btn ghost" data-a="close">Done</button></div>'
+    );
+  }
+
+  if (ui.step === 'add'){
+    return wrapSheet(
+      sheetHead('Add money', 'EGP ' + money(balanceOf(st.code))) +
+      '<button class="optrow" data-a="cash"><span class="oi"><svg width="15" height="11" viewBox="0 0 15 11" aria-hidden="true"><rect x=".75" y=".75" width="13.5" height="9.5" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="7.5" cy="5.5" r="2.1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></span><span class="og"><b>Cash at the till</b><span>Hand cash to the cashier and they credit this account.</span></span><span class="oc">›</span></button>' +
+      '<button class="optrow" data-a="topup"><span class="oi"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 13V2M2 5.5L6 1.5l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="og"><b>From a parent</b><span>Top up from the parent card on file (simulated).</span></span><span class="oc">›</span></button>'
+    );
+  }
+
+  if (ui.step === 'cash'){
+    return wrapSheet(
+      sheetHead('Cash at the till', 'Your code') +
+      '<div class="passbox"><div class="code big">' + st.code + '</div>' +
+      '<div class="hint">Give the cash to the cashier, then they open Deposit on the till and enter this code with the amount.</div></div>' +
+      '<div class="actions"><button class="btn ghost" data-a="close">Done</button></div>'
+    );
+  }
+
+  if (ui.step === 'topup'){
+    return wrapSheet(
+      sheetHead('From a parent', 'Card 4421') +
+      '<form data-form="topup">' +
+        '<input class="amountinput" name="amount" inputmode="decimal" placeholder="0.00" aria-label="Amount to top up">' +
+        '<div class="chips">' +
+          [2000,5000,10000].map(function(v){ return '<button type="button" class="chipbtn" data-a="amt" data-v="' + v + '">EGP ' + money(v) + '</button>'; }).join('') +
+        '</div>' +
+        (ui.err ? '<div class="err">' + esc(ui.err) + '</div>' : '') +
+        '<div class="actions"><button type="button" class="btn ghost" data-a="close">Cancel</button>' +
+        '<button class="btn primary" type="submit">Top up</button></div>' +
+      '</form>' +
+      '<p class="hint" style="margin-top:10px">In a real system the parent approves this on their own phone. Here the approval is simulated, and the money is virtual.</p>'
+    );
+  }
+
+  if (ui.step === 'send'){
+    var others = S.students.filter(function(s){ return s.code !== st.code; });
+    var opts = others.map(function(s){ return '<option value="' + s.code + '">' + esc(s.name) + ' · ' + s.code + '</option>'; }).join('');
+    return wrapSheet(
+      sheetHead('Send money', 'EGP ' + money(balanceOf(st.code)) + ' available') +
+      '<form data-form="send">' +
+        '<label class="label" for="to">To</label>' +
+        '<select id="to" class="select" name="to">' + opts + '</select>' +
+        '<label class="label" for="amt2" style="display:block;margin-top:14px">Amount (EGP)</label>' +
+        '<input id="amt2" class="amountinput" name="amount" inputmode="decimal" placeholder="0.00">' +
+        '<label class="label" for="note" style="display:block;margin-top:14px">Note (optional)</label>' +
+        '<input id="note" class="textinput" name="note" placeholder="Lunch money" autocomplete="off">' +
+        (ui.err ? '<div class="err">' + esc(ui.err) + '</div>' : '') +
+        '<div class="actions"><button type="button" class="btn ghost" data-a="close">Cancel</button>' +
+        '<button class="btn primary" type="submit">Continue</button></div>' +
+      '</form>'
+    );
+  }
+
+  if (ui.step === 'sendpin'){
+    var d = ui.draft;
+    return wrapSheet(
+      sheetHead('Confirm with PIN', 'EGP ' + money(d.amount)) +
+      '<div class="confirm"><div class="n">' + esc(student(d.to).name) + '</div>' +
+        '<div class="r"><span>' + student(d.to).acct + '</span><span>' + d.to + '</span></div>' +
+        (d.note ? '<div class="r"><span>Note</span><b>' + esc(d.note) + '</b></div>' : '') +
+        '<div class="r"><span>Balance after</span><b>EGP ' + money(balanceOf(st.code) - d.amount) + '</b></div>' +
+      '</div>' +
+      '<form data-form="sendpin">' +
+        '<input class="codeinput pin" name="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="PIN">' +
+        (ui.err ? '<div class="err">' + esc(ui.err) + '</div>' : '') +
+        '<div class="actions"><button type="button" class="btn ghost" data-a="send">Back</button>' +
+        '<button class="btn primary" type="submit">Send EGP ' + money(d.amount) + '</button></div>' +
+      '</form>'
+    );
+  }
+
+  if (ui.step === 'sent'){
+    var s2 = ui.draft;
+    return wrapSheet(
+      '<div class="done-mark"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></div>' +
+      sheetHead('Sent', 'EGP ' + money(s2.amount), false) +
+      '<p class="sub">To ' + esc(student(s2.to).name) + ' · ' + s2.to + '. Balance now EGP ' + money(balanceOf(st.code)) + '.</p>' +
+      '<div class="actions"><button class="btn primary" data-a="close">Done</button></div>'
+    );
+  }
+
+  if (ui.step === 'charge'){
+    return wrapSheet(
+      sheetHead('Charge', 'EGP ' + money(cartTotal())) +
+      '<form data-form="code">' +
+        '<input class="codeinput" name="code" data-code-input autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="A2291" aria-label="Student code">' +
+        '<p class="sub">Type the code under the student\'s QR pass, or scan it with the camera.</p>' +
+        (ui.err ? '<div class="err">' + esc(ui.err) + '</div>' : '') +
+        '<div class="actions"><button type="button" class="btn ghost" data-a="scan">Scan QR</button>' +
+        '<button type="submit" class="btn primary">Continue</button></div>' +
+      '</form>' +
+      (ui.scanning ? '<div class="scanbox"><video data-scan playsinline muted></video><div class="frame"></div></div>' : '')
+    );
+  }
+
+  if (ui.step === 'confirm'){
+    var d2 = ui.draft, s3 = student(d2.code), bal = balanceOf(d2.code), after = bal - d2.total;
+    var used = queuedUsed(d2.code);
+    var block = '';
+    if (d2.total > bal) block = 'Not enough balance. EGP ' + money(bal) + ' available, EGP ' + money(d2.total) + ' needed.';
+    else if (!S.online && used + d2.total > CAP) block = 'Offline allowance is EGP ' + money(CAP) + ' per student, and EGP ' + money(used) + ' is already waiting to sync.';
+    var meter = '';
+    if (!S.online){
+      var pct = Math.min(100, Math.round((used + d2.total) / CAP * 100));
+      meter = '<div class="meter"><div class="meter-lab"><span>Offline allowance after this</span><span>EGP ' + money(used + d2.total) + ' of ' + money(CAP) + '</span></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div></div>';
+    }
+    return wrapSheet(
+      sheetHead('Confirm', 'EGP ' + money(d2.total)) +
+      '<div class="confirm">' +
+        '<div class="n">' + esc(s3.name) + '</div>' +
+        '<div class="r"><span>' + esc(s3.form) + ' · ' + s3.code + '</span><span>Balance EGP ' + money(bal) + '</span></div>' +
+        '<div class="r"><span>Balance after payment</span><b>EGP ' + money(after) + '</b></div>' +
+        '<div class="r"><span>Method</span><b>' + (d2.method === 'qr' ? 'QR pass' : 'Code entry') + '</b></div>' +
+      '</div>' + meter + (block ? '<div class="err">' + esc(block) + '</div>' : '') +
+      '<div class="actions"><button class="btn ghost" data-a="back">Back</button>' +
+      '<button class="btn primary" data-a="pay"' + (block ? ' disabled' : '') + '>' + (S.online ? 'Pay EGP ' + money(d2.total) : 'Pay offline') + '</button></div>'
+    );
+  }
+
+  if (ui.step === 'done'){
+    var t = ui.draft.tx, queued = t.state === 'queued';
+    return wrapSheet(
+      '<div class="done-mark' + (queued?' amber':'') + '"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></div>' +
+      sheetHead(queued ? 'Saved offline' : 'Payment complete', 'EGP ' + money(-t.amount), false) +
+      '<p class="sub">' + (queued
+        ? 'No connection, so this is held on the till. It syncs to the school account when the connection returns.'
+        : 'Posted to the student account and recorded in the statement.') + '</p>' +
+      receiptHTML(t) +
+      '<div class="actions"><button class="btn primary" data-a="close">New sale</button></div>'
+    );
+  }
+
+  if (ui.step === 'depositdone'){
+    var t2 = ui.draft.tx;
+    return wrapSheet(
+      '<div class="done-mark"><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></div>' +
+      sheetHead(t2.state === 'queued' ? 'Saved offline' : 'Deposit credited', 'EGP ' + money(t2.amount), false) +
+      '<p class="sub">' + esc(student(t2.code).name) + ' · balance now EGP ' + money(balanceOf(t2.code)) + '.</p>' +
+      receiptHTML(t2) +
+      '<div class="actions"><button class="btn primary" data-a="close">Done</button></div>'
+    );
+  }
+
+  if (ui.step === 'receipt'){
+    var rt = ui.draft.tx;
+    return wrapSheet(
+      sheetHead(typeOf(rt), 'EGP ' + money(Math.abs(rt.amount))) +
+      receiptHTML(rt) +
+      '<div class="actions"><button class="btn ghost" data-a="close">Close</button></div>'
+    );
+  }
+
+  return '';
+}
+
+function receiptHTML(t){
+  var st = student(t.code);
+  var queued = t.state === 'queued';
+  var ref = t.type === 'payment' ? 'Receipt ' + t.id : (t.type === 'deposit' ? 'Deposit slip ' + t.id : 'Reference ' + t.id);
+  return '<div class="receipt">' +
+    '<div class="rhead"><span class="rn">' + esc(SCHOOL) + '</span>' +
+      '<span class="rm">' + (queued ? 'Queued · ' + t.id : ref) + '</span></div>' +
+    '<div class="rline"><span>' + fmtDay(t.at) + ', ' + fmtTime(t.at) + '</span><span>' + typeOf(t) + '</span></div>' +
+    '<div class="ritems"><div class="ri"><span>' + esc(t.desc) + '</span><span>' + signed(t.amount) + '</span></div></div>' +
+    '<div class="rtotal"><span>' + (t.amount < 0 ? 'Total' : 'Credited') + '</span><span>EGP ' + money(Math.abs(t.amount)) + '</span></div>' +
+    '<div class="rline"><span>' + esc(st.name) + ' · ' + st.code + '</span><span>Balance EGP ' + money(balanceOf(t.code)) + '</span></div>' +
+    (queued ? '<div class="rnote">Held on this till. Not yet in the school account.</div>' : '') +
+  '</div>';
+}
+
+/* ---------- actions ---------- */
+function parseAmount(v){
+  var s = String(v || '').replace(/[^0-9.]/g, '');
+  if (!s) return null;
+  var n = parseFloat(s);
+  if (isNaN(n)) return null;
+  var c = Math.round(n * 100);
+  return c > 0 ? c : null;
+}
+function pad4(n){ return ('0000' + n).slice(-4); }
+function resetDraft(){ ui.draft = null; ui.err = ''; ui.scanning = false; stopScan(); }
+
+function doSignin(code, pin){
+  var st = student(String(code || '').trim().toUpperCase());
+  if (!st){ ui.err = 'No account with that student code.'; return render(); }
+  if (String(pin || '') !== st.pin){
+    ui.tries++;
+    ui.err = ui.tries >= 3 ? 'Too many tries. Tap Reset in the bottom bar to restart the demo.' : 'Wrong PIN. ' + (3 - ui.tries) + ' tries left.';
+    return render();
+  }
+  S.session = st.code; ui.tries = 0; ui.err = ''; ui.view = 'home'; persist(); render();
+}
+
+function doTopup(amount){
+  var st = me();
+  if (!S.online){ ui.err = 'Top-ups need a connection. Payments at the till still work offline.'; return render(); }
+  if (!amount || amount < MINMOVE){ ui.err = 'Enter an amount of at least EGP ' + money(MINMOVE) + '.'; return render(); }
+  if (amount > MAXTOPUP){ ui.err = 'Single top-up limit is EGP ' + money(MAXTOPUP) + '.'; return render(); }
+  var t = {id:'D-' + pad4(++S.dseq), code:st.code, type:'topup', amount:amount,
+           desc:'Top-up from parent card 4421', at:new Date().toISOString(), state:'synced'};
+  S.tx.push(t); persist();
+  ui.step = 'none'; ui.err = '';
+  syncedFlash = null;
+  render();
+}
+
+function startSend(form){
+  var st = me();
+  var to = form.to, amount = parseAmount(form.amount);
+  if (!to || to === st.code){ ui.err = 'Choose another student.'; return render(); }
+  if (!amount || amount < MINMOVE){ ui.err = 'Enter at least EGP ' + money(MINMOVE) + '.'; return render(); }
+  if (amount > balanceOf(st.code)){ ui.err = 'Not enough balance: EGP ' + money(balanceOf(st.code)) + ' available.'; return render(); }
+  if (!S.online){ ui.err = 'Transfers need a connection. The till still works offline.'; return render(); }
+  ui.draft = {to:to, amount:amount, note:String(form.note || '').trim().slice(0, 40)};
+  ui.step = 'sendpin'; ui.err = ''; render();
+}
+
+function doSend(pin){
+  var st = me(), d = ui.draft;
+  if (String(pin || '') !== st.pin){
+    ui.tries++;
+    ui.err = ui.tries >= 3 ? 'Too many tries. Tap Reset in the bottom bar to restart the demo.' : 'Wrong PIN. ' + (3 - ui.tries) + ' tries left.';
+    return render();
+  }
+  ui.tries = 0;
+  var id = 'T-' + pad4(++S.tseq), when = new Date().toISOString();
+  S.tx.push({id:id, code:st.code, type:'transfer_out', amount:-d.amount,
+             desc:'Sent to ' + student(d.to).name + (d.note ? ' · ' + d.note : ''), at:when, state:'synced'});
+  S.tx.push({id:id, code:d.to, type:'transfer_in', amount:d.amount,
+             desc:'Received from ' + st.name + (d.note ? ' · ' + d.note : ''), at:when, state:'synced'});
+  persist();
+  ui.draft = {to:d.to, amount:d.amount};
+  ui.step = 'sent'; ui.err = '';
+  render();
+}
+
+function doDeposit(codeRaw, amountRaw){
+  var code = String(codeRaw || '').trim().toUpperCase();
+  var st = student(code);
+  var amount = parseAmount(amountRaw);
+  if (!st){ ui.err = 'No student with that code.'; return render(); }
+  if (!amount || amount < MINMOVE){ ui.err = 'Enter an amount of at least EGP ' + money(MINMOVE) + '.'; return render(); }
+  var t = {id:'D-' + pad4(++S.dseq), code:st.code, type:'deposit', amount:amount,
+           desc:'Cash deposit at the till', at:new Date().toISOString(),
+           state:S.online ? 'synced' : 'queued'};
+  S.tx.push(t); persist();
+  ui.draft = {tx:t}; ui.step = 'depositdone'; ui.err = '';
+  render();
+}
+
+function addToCart(id, delta){
+  var q = (ui.cart[id] || 0) + delta;
+  if (q <= 0) delete ui.cart[id]; else ui.cart[id] = q;
+}
+function resetCart(){ ui.cart = {}; ui.step = 'none'; ui.draft = null; ui.err = ''; }
+
+function submitCode(raw){
+  var v = String(raw || '').trim().toUpperCase();
+  if (!v){ ui.err = 'Enter the student code.'; return render(); }
+  var code = null, method = 'code';
+  if (v.indexOf('SD1-') === 0){
+    var parts = v.split('-');
+    if (parts.length === 3 && chk('SD1-' + parts[1]) === parts[2]){ code = parts[1]; method = 'qr'; }
+  } else { code = v; }
+  var st = code ? student(code) : null;
+  if (!st){ ui.err = 'No student with that code. Check the number under the pass.'; return render(); }
+  ui.err = '';
+  ui.draft = {
+    code: st.code, total: cartTotal(), method: method,
+    items: Object.keys(ui.cart).map(function(k){ return {name:ITEM[k].name, price:ITEM[k].price, qty:ui.cart[k]}; })
+  };
+  ui.step = 'confirm'; render();
+}
+
+function pay(){
+  var d = ui.draft, bal = balanceOf(d.code);
+  if (d.total > bal){
+    ui.step = 'charge';
+    ui.err = 'Not enough balance: EGP ' + money(bal) + ' available, EGP ' + money(d.total) + ' needed.';
+    return render();
+  }
+  if (!S.online){
+    var used = queuedUsed(d.code);
+    if (used + d.total > CAP){
+      ui.step = 'charge';
+      ui.err = 'Offline allowance is EGP ' + money(CAP) + ' per student. EGP ' + money(used) + ' is already waiting to sync.';
+      return render();
+    }
+  }
+  var id = S.online ? 'R-' + (++S.seq) : 'Q-' + (++S.pseq);
+  var tx = {id:id, code:d.code, type:'payment', amount:-d.total,
+            desc: d.items.map(function(i){ return i.name; }).join(', '),
+            at:new Date().toISOString(), state:S.online ? 'synced' : 'queued', method:d.method};
+  S.tx.push(tx); persist();
+  ui.draft = {tx:tx}; ui.step = 'done'; ui.cart = {};
+  render();
+}
+
+function syncNow(){
+  var q = queuedOf();
+  if (!q.length) return;
+  q.forEach(function(t){
+    if (t.type === 'payment') t.id = 'R-' + (++S.seq);
+    t.state = 'synced';
+  });
+  persist();
+  syncedFlash = q.length + ' entr' + (q.length>1?'ies':'y') + ' synced to the school account';
+  render();
+  setTimeout(function(){ syncedFlash = null; render(); }, 4000);
+}
+
+function setOnline(v){ if (S.online === v) return; S.online = v; persist(); syncedFlash = null; render(); }
+
+/* ---------- camera scan ---------- */
+var scanStream = null, scanTimer = null;
+function stopScan(){
+  ui.scanning = false;
+  if (scanTimer){ clearInterval(scanTimer); scanTimer = null; }
+  if (scanStream){ scanStream.getTracks().forEach(function(t){ t.stop(); }); scanStream = null; }
+}
+function startScan(){
+  ui.err = '';
+  if (!('BarcodeDetector' in window)){
+    ui.err = 'This browser cannot scan QR codes. Type the code under the pass instead.';
+    return render();
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    ui.err = 'Camera not available. Type the code under the pass instead.';
+    return render();
+  }
+  ui.scanning = true;
+  render();
+  var video = document.querySelector('[data-scan]');
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
+    scanStream = stream;
+    video.srcObject = stream;
+    video.play();
+    var det = new window.BarcodeDetector({formats:['qr_code']});
+    scanTimer = setInterval(function(){
+      det.detect(video).then(function(codes){
+        if (codes && codes.length){
+          var raw = codes[0].rawValue || '';
+          stopScan(); ui.step = 'charge'; submitCode(raw);
+        }
+      }).catch(function(){});
+    }, 350);
+  }).catch(function(){
+    stopScan();
+    ui.err = 'Camera not available. Type the code under the pass instead.';
+    render();
+  });
+}
+
+/* ---------- render + events ---------- */
+function render(){
+  var root = document.getElementById('app');
+  document.body.classList.toggle('has-cart', ui.role === 'cashier' && ui.tab === 'sale' && cartCount() > 0);
+  var body;
+  if (ui.role === 'cashier') body = cashierView();
+  else if (!S.session) body = signinView();
+  else body = ui.view === 'statement' ? statementView() : homeView();
+  root.innerHTML = topbar() + banner() + body + cartbar() + demoBar() + sheet();
+}
+
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-a]');
+  if (!el) return;
+  var a = el.getAttribute('data-a');
+
+  if (a === 'role'){ ui.role = el.getAttribute('data-v'); resetCart(); render(); return; }
+  if (a === 'signout'){ S.session = null; ui.view = 'home'; ui.step = 'none'; persist(); render(); return; }
+  if (a === 'stmt'){ ui.view = 'statement'; render(); return; }
+  if (a === 'home'){ ui.view = 'home'; render(); return; }
+  if (a === 'filt'){ ui.filt = el.getAttribute('data-v'); render(); return; }
+  if (a === 'tab'){ ui.tab = el.getAttribute('data-v'); ui.err = ''; render(); return; }
+  if (a === 'cat'){ ui.cat = el.getAttribute('data-v'); render(); return; }
+  if (a === 'addmoney'){ ui.step = 'add'; ui.err = ''; render(); return; }
+  if (a === 'pass'){ ui.step = 'pass'; render(); return; }
+  if (a === 'cash'){ ui.step = 'cash'; render(); return; }
+  if (a === 'topup'){ ui.step = 'topup'; ui.err = ''; render(); return; }
+  if (a === 'send'){ ui.step = 'send'; ui.err = ''; render(); return; }
+  if (a === 'amt'){
+    var v = parseInt(el.getAttribute('data-v'), 10);
+    var inp = document.querySelector('[data-form="topup"] input[name="amount"]');
+    if (inp){ inp.value = money(v); inp.focus(); }
+    return;
+  }
+  if (a === 'close'){ resetDraft(); ui.step = 'none'; render(); return; }
+  if (a === 'add'){ addToCart(el.getAttribute('data-id'), 1); render(); return; }
+  if (a === 'sub'){ addToCart(el.getAttribute('data-id'), -1); render(); return; }
+  if (a === 'charge'){ ui.step = 'charge'; ui.err = ''; render();
+    var i = document.querySelector('[data-code-input]'); if (i) i.focus(); return; }
+  if (a === 'back'){ ui.step = 'charge'; ui.err = ''; render();
+    var j = document.querySelector('[data-code-input]'); if (j) j.focus(); return; }
+  if (a === 'pay'){ pay(); return; }
+  if (a === 'sync'){ syncNow(); return; }
+  if (a === 'scan'){ startScan(); return; }
+  if (a === 'online'){ setOnline(true); return; }
+  if (a === 'offline'){ setOnline(false); return; }
+  if (a === 'reset'){
+    if (ui.armed){
+      try { localStorage.removeItem(KEY); } catch (err) {}
+      S = seed();
+      ui = {role:'student', view:'home', cat:'food', cart:{}, step:'none', draft:null, err:'', armed:false, scanning:false, tries:0, tab:'sale', filt:'all'};
+      syncedFlash = null; render(); return;
+    }
+    ui.armed = true; render();
+    setTimeout(function(){ if (ui.armed){ ui.armed = false; render(); } }, 3000);
+    return;
+  }
+});
+
+document.addEventListener('submit', function(e){
+  var f = e.target;
+  e.preventDefault();
+  var data = new FormData(f);
+  if (f.matches('[data-form="signin"]')) return doSignin(data.get('code'), data.get('pin'));
+  if (f.matches('[data-form="topup"]')) return doTopup(parseAmount(data.get('amount')));
+  if (f.matches('[data-form="send"]')) return startSend({to:data.get('to'), amount:data.get('amount'), note:data.get('note')});
+  if (f.matches('[data-form="sendpin"]')) return doSend(data.get('pin'));
+  if (f.matches('[data-form="deposit"]')) return doDeposit(data.get('code'), data.get('amount'));
+  if (f.matches('[data-form="code"]')) return submitCode(data.get('code'));
+});
+
+render();
+})();
+
+</script>
+</body>
+</html>
